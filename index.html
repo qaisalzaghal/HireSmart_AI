@@ -26,11 +26,9 @@
         button:hover { background-color: #0056b3; }
         button:disabled { background-color: #ccc; cursor: not-allowed; }
         
-        /* Loading Spinner */
         .loader { display: none; border: 4px solid #f3f3f3; border-top: 4px solid #007bff; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* Results Area - Modified */
         #result { display: none; margin-top: 20px; padding: 15px; background-color: #e9ecef; border-radius: 8px; border-left: 5px solid #28a745; }
         #result h3 { margin-top: 0; color: #28a745; display: flex; align-items: center; }
         .result-item { margin-bottom: 12px; font-size: 16px; }
@@ -97,7 +95,6 @@
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // 1. Prepare Data
         const jobName = document.getElementById('jobName').value;
         const fileInput = document.getElementById('cvFile').files[0];
         
@@ -105,7 +102,6 @@
         formData.append('job_name', jobName);
         formData.append('file', fileInput);
 
-        // 2. UI Updates (Loading state)
         loader.style.display = 'block';
         resultBox.style.display = 'none';
         errorMsg.style.display = 'none';
@@ -113,8 +109,7 @@
         submitBtn.innerText = "Analyzing... (Please wait)";
 
         try {
-            // 3. Send Request to FastAPI
-            // ملاحظة: تأكد أن ملف البايثون يرسل رقم الهاتف ضمن الـ JSON
+            
             const response = await fetch('/analyze_cv', {
                 method: 'POST',
                 body: formData
@@ -126,13 +121,11 @@
                 throw new Error(data.detail || 'Something went wrong');
             }
 
-            // 4. Display Results (Name, Email, Phone ONLY)
-            // تم إزالة الكود الخاص بالتقييم والملخص ورابط الدرايف
+           
             
             document.getElementById('resName').innerText = data.analysis.name || 'Not Found';
             document.getElementById('resEmail').innerText = data.analysis.email || 'Not Found';
             
-            // هنا نفترض أن البايثون يرجع مفتاح اسمه phone
             document.getElementById('resPhone').innerText = data.analysis.phone || 'Not Found'; 
 
             resultBox.style.display = 'block';
@@ -142,7 +135,6 @@
             errorMsg.innerText = "❌ Error: " + error.message;
             errorMsg.style.display = 'block';
         } finally {
-            // 5. Reset UI
             loader.style.display = 'none';
             submitBtn.disabled = false;
             submitBtn.innerText = "Analyze CV";
