@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HireSmart - CV Analyzer</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #666; font-weight: bold; }
+        
+        select, input[type="file"] { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            background-color: white;
+            font-size: 14px;
+        }
+        select:focus, input:focus { outline: none; border-color: #007bff; }
+
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; transition: background 0.3s; margin-top: 10px;}
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        
+        /* Loading Spinner */
+        .loader { display: none; border: 4px solid #f3f3f3; border-top: 4px solid #007bff; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Results Area - Modified */
+        #result { display: none; margin-top: 20px; padding: 15px; background-color: #e9ecef; border-radius: 8px; border-left: 5px solid #28a745; }
+        #result h3 { margin-top: 0; color: #28a745; display: flex; align-items: center; }
+        .result-item { margin-bottom: 12px; font-size: 16px; }
+        .result-label { font-weight: bold; color: #333; width: 60px; display: inline-block; }
+        .error-msg { color: #dc3545; text-align: center; margin-top: 10px; display: none;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🚀 HireSmart Analyzer</h2>
+    
+    <form id="uploadForm">
+        <div class="form-group">
+            <label for="jobName">Select Job Position:</label>
+            <select id="jobName" required>
+                <option value="" disabled selected>-- Choose a Job --</option>
+                <option value="Web Developer">Web Developer</option>
+                <option value="Automation Engineer">Automation Engineer</option>
+                <option value="Mobile Developer">Mobile Developer</option>
+                <option value="AI Engineer">AI Engineer</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="cvFile">Upload CV (PDF/DOCX):</label>
+            <input type="file" id="cvFile" accept=".pdf,.docx,.doc" required>
+        </div>
+
+        <button type="submit" id="submitBtn">Analyze CV</button>
+    </form>
+
+    <div class="loader" id="loader"></div>
+
+    <p class="error-msg" id="errorMsg"></p>
+
+    <div id="result">
+        <h3>✅ Analysis Complete</h3>
+        
+        <div class="result-item">
+            <span class="result-label">Name:</span> 
+            <span id="resName"></span>
+        </div>
+        
+        <div class="result-item">
+            <span class="result-label">Email:</span> 
+            <span id="resEmail"></span>
+        </div>
+        
+        <div class="result-item">
+            <span class="result-label">Phone:</span> 
+            <span id="resPhone"></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('uploadForm');
+    const loader = document.getElementById('loader');
+    const resultBox = document.getElementById('result');
+    const errorMsg = document.getElementById('errorMsg');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // 1. Prepare Data
+        const jobName = document.getElementById('jobName').value;
+        const fileInput = document.getElementById('cvFile').files[0];
+        
+        const formData = new FormData();
+        formData.append('job_name', jobName);
+        formData.append('file', fileInput);
+
+        // 2. UI Updates (Loading state)
+        loader.style.display = 'block';
+        resultBox.style.display = 'none';
+        errorMsg.style.display = 'none';
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Analyzing... (Please wait)";
+
+        try {
+            // 3. Send Request to FastAPI
+            // ملاحظة: تأكد أن ملف البايثون يرسل رقم الهاتف ضمن الـ JSON
+            const response = await fetch('/analyze_cv', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || 'Something went wrong');
+            }
+
+            // 4. Display Results (Name, Email, Phone ONLY)
+            // تم إزالة الكود الخاص بالتقييم والملخص ورابط الدرايف
+            
+            document.getElementById('resName').innerText = data.analysis.name || 'Not Found';
+            document.getElementById('resEmail').innerText = data.analysis.email || 'Not Found';
+            
+            // هنا نفترض أن البايثون يرجع مفتاح اسمه phone
+            document.getElementById('resPhone').innerText = data.analysis.phone || 'Not Found'; 
+
+            resultBox.style.display = 'block';
+
+        } catch (error) {
+            console.error(error);
+            errorMsg.innerText = "❌ Error: " + error.message;
+            errorMsg.style.display = 'block';
+        } finally {
+            // 5. Reset UI
+            loader.style.display = 'none';
+            submitBtn.disabled = false;
+            submitBtn.innerText = "Analyze CV";
+        }
+    });
+</script>
+
+</body>
+</html>

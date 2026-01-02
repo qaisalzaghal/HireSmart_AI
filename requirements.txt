@@ -1,0 +1,21 @@
+# Language model and API requirements
+langchain
+openai
+langchain-openai
+pydantic
+langchain-community
+#Database connectors
+pyairtable
+supabase
+# API 
+fastapi 
+uvicorn
+python-multipart
+pypdf
+docx2txt
+python-docx
+# Google Drive API
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+google-api-python-client
